@@ -1,11 +1,42 @@
+use std::collections::HashMap;
+use common::usize_vec_from_str;
+
 pub fn part01(input: &str) -> usize {
-    let _ = input;
-    todo!()
+    let nums = usize_vec_from_str(input);
+
+    let mut counts = HashMap::new();
+
+    for num in nums {
+        *counts.entry(num).or_insert(0) += 1;
+    }
+
+    let mut counts = counts.into_iter().collect::<Vec<_>>();
+
+    counts.sort_unstable_by(|a, b| b.1.cmp(&a.1));
+
+    counts
+        .into_iter()
+        .take(3)
+        .fold(1, |acc, (key, _count)| acc * key)
 }
 
 pub fn part02(input: &str) -> usize {
-    let _ = input;
-    todo!()
+    let nums = usize_vec_from_str(input);
+
+    let mut counts = HashMap::new();
+
+    for num in nums {
+        *counts.entry(num).or_insert(0) += 1;
+    }
+
+    let mut counts = counts.into_iter().collect::<Vec<_>>();
+
+    counts.sort_unstable_by(|a, b| a.1.cmp(&b.1));
+
+    counts
+        .into_iter()
+        .take(3)
+        .fold(1, |acc, (key, _count)| acc * key)
 }
 
 #[cfg(test)]
@@ -17,21 +48,21 @@ mod day01_tests {
 
     #[test]
     fn part01_example() {
-        assert_eq!(part01(EXAMPLE), todo!())
+        assert_eq!(part01(EXAMPLE), 186276)
     }
 
     #[test]
     fn part01_input() {
-        assert_eq!(part01(INPUT), todo!())
+        assert_eq!(part01(INPUT), 182499840)
     }
 
     #[test]
     fn part02_example() {
-        assert_eq!(part02(EXAMPLE), todo!())
+        assert_eq!(part02(EXAMPLE), 193050)
     }
 
     #[test]
     fn part02_input() {
-        assert_eq!(part02(INPUT), todo!())
+        assert_eq!(part02(INPUT), 138043584)
     }
 }
