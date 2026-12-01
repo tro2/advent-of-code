@@ -1,0 +1,8 @@
+# Rust build artifacts
+target/
+
+# JetBrains project state; shared run configs live in .run/
+.idea/
+
+# macOS Finder metadata
+.DS_Store
