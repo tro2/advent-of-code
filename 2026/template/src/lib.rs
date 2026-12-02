@@ -1,11 +1,11 @@
 pub fn part01(input: &str) -> usize {
     let _ = input;
-    todo!()
+    0
 }
 
 pub fn part02(input: &str) -> usize {
     let _ = input;
-    todo!()
+    0
 }
 
 #[cfg(test)]
@@ -17,21 +17,21 @@ mod {{DAY}}_tests {
 
     #[test]
     fn part01_example() {
-        assert_eq!(part01(EXAMPLE), todo!())
+        assert_eq!(part01(EXAMPLE), 0)
     }
 
     #[test]
     fn part01_input() {
-        assert_eq!(part01(INPUT), todo!())
+        assert_eq!(part01(INPUT), 0)
     }
 
     #[test]
     fn part02_example() {
-        assert_eq!(part02(EXAMPLE), todo!())
+        assert_eq!(part02(EXAMPLE), 0)
     }
 
     #[test]
     fn part02_input() {
-        assert_eq!(part02(INPUT), todo!())
+        assert_eq!(part02(INPUT), 0)
     }
 }
