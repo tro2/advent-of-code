@@ -1,31 +1,15 @@
-use std::collections::HashSet;
+use std::collections::{VecDeque, HashSet};
 
 pub fn part01(input: &str) -> usize {
     let ops = parse_to_ops(input);
-    let starting_state = "0";
+    let starting_state = 0usize;
+    let mut reachable_nums = HashSet::from([starting_state]);
 
-    let mut reachable_nums: HashSet<usize> = HashSet::new();
-
-    for op in &ops {
-        let result = op.execute(String::from(starting_state));
-        reachable_nums.insert(result.parse::<usize>().unwrap());
-    }
-    
-    for op in &ops {
-        let result = op.execute(String::from(starting_state));
-        for op in &ops {
-            let result = op.execute(result.clone());
-            reachable_nums.insert(result.parse::<usize>().unwrap());
-        }
-    }
-
-    for op in &ops {
-        let result = op.execute(String::from(starting_state));
-        for op in &ops {
-            let result = op.execute(result.clone());
+    // Iterates over the numbers reachable after 0, 1, and 2 button presses
+    for _ in 0..3 {
+        for num in  reachable_nums.iter().copied().collect::<Vec<usize>>() {
             for op in &ops {
-                let result = op.execute(result.clone());
-                reachable_nums.insert(result.parse::<usize>().unwrap());
+                reachable_nums.insert(op.execute(num));
             }
         }
     }
@@ -34,11 +18,32 @@ pub fn part01(input: &str) -> usize {
 }
 
 pub fn part02(input: &str) -> usize {
-    let _ = input;
-    0
+    // construct a graph, keeping track of nodes found (numbers)
+    // do a BFS to construct, adding each edge to the queue for when the state doesn't result in a
+    // node already seen, and when the state doesn't turn into a no-op (more than 4 digits)
+    let ops = parse_to_ops(input);
+    let starting_state = 0usize;
+    let mut reachable_nums = HashSet::<usize>::new();
+    let mut queue = VecDeque::<usize>::new();
+
+    reachable_nums.insert(starting_state);
+    queue.push_back(starting_state);
+
+    while let Some(num) = queue.pop_front() {
+        for op in &ops {
+            let result = op.execute(num);
+
+            if reachable_nums.insert(result) {
+                queue.push_back(result)
+            }
+        }
+    }
+
+    reachable_nums
+        .iter()
+        .sum()
 }
 
-#[derive(Clone, Copy)]
 enum Op {
     Append(usize),
     Mul(usize),
@@ -49,14 +54,14 @@ enum Op {
 }
 
 impl Op {
-    fn execute(&self, s: String) -> String {
+    fn execute(&self, state: usize) -> usize {
         match *self {
-            Op::Append(n) => append(s, n),
-            Op::Mul(n) => mul(s, n),
-            Op::Div(n) => div(s, n),
-            Op::Replace(lhs, rhs) => replace(s, lhs, rhs),
-            Op::Octal => octal(s),
-            Op::Bksp => bksp(s),
+            Op::Append(n) => append(state, n),
+            Op::Mul(n) => mul(state, n),
+            Op::Div(n) => div(state, n),
+            Op::Replace(lhs, rhs) => replace(state, lhs, rhs),
+            Op::Octal => octal(state),
+            Op::Bksp => bksp(state),
         }
     }
 }
@@ -64,27 +69,20 @@ impl Op {
 fn parse_to_ops(input: &str) -> Vec<Op> {
     input
         .split(' ')
-        .map(|s| {
-            assert!(s.len() >= 3);
-            let raw_op = &s[1..s.len() - 1];
-
-            if raw_op == "oct" {
-                return Op::Octal;
-            } else if raw_op == "bksp" {
-                return Op::Bksp;
-            } else if raw_op.starts_with('*') {
-                let scalar = raw_op[1..].parse::<usize>().unwrap();
-                return Op::Mul(scalar);
-            } else if raw_op.starts_with('/') {
-                let scalar = raw_op[1..].parse::<usize>().unwrap();
-                return Op::Div(scalar);
-            } else if raw_op.len() == 4 {
-                let lhs = raw_op[..1].parse::<usize>().unwrap();
-                let rhs = raw_op[3..].parse::<usize>().unwrap();
-                return Op::Replace(lhs, rhs);
+        .map(|s| &s[1..s.len() - 1])
+        .map(|raw_op| {
+            match raw_op {
+                "oct" => Op::Octal,
+                "bksp" => Op::Bksp,
+                s if s.starts_with('*') => Op::Mul(s[1..].parse().unwrap()),
+                s if s.starts_with('/') => Op::Div(s[1..].parse().unwrap()),
+                s if s.len() == 4 => {
+                    let lhs = s[..1].parse().unwrap();
+                    let rhs = s[3..].parse().unwrap();
+                    Op::Replace(lhs, rhs)
+                }
+                s => Op::Append(s.parse().unwrap()),
             }
-            let lhs = raw_op.parse::<usize>().unwrap();
-            Op::Append(lhs)
         })
         .collect::<Vec<_>>()
 }
@@ -92,39 +90,41 @@ fn parse_to_ops(input: &str) -> Vec<Op> {
 // =========================================
 // Ops
 
-fn append(source: String, value: usize) -> String {
-    if source == "0" {
-        return value.to_string();
+fn append(source: usize, value: usize) -> usize {
+    if let result = source * 10 + value && result <= 9999 {
+        return result;
     }
-    source + &value.to_string()
+    source
 }
 
-fn mul(source: String, value: usize) -> String {
-    let source_val = source.parse::<usize>().unwrap();
-    (source_val * value).to_string()
-}
-
-fn div(source: String, value: usize) -> String {
-    let source_val = source.parse::<usize>().unwrap();
-    (source_val / value).to_string()
-}
-
-fn replace(source: String, lhs: usize, rhs: usize) -> String {
-    let l = lhs.to_string();
-    let r = rhs.to_string();
-    source.replace(&l, &r)
-}
-
-fn octal(source: String) -> String {
-    let value = source.parse::<usize>().unwrap();
-    format!("{value:o}")
-}
-
-fn bksp(source: String) -> String {
-    if source.len() == 1 {
-        return String::from("0");
+fn mul(source: usize, value: usize) -> usize {
+    if let result = source * value && result <= 9999 {
+        return result;
     }
-    source[0..source.len() - 1].to_string()
+    source
+}
+
+fn div(source: usize, value: usize) -> usize {
+    source / value
+}
+
+fn replace(source: usize, lhs: usize, rhs: usize) -> usize {
+    source
+        .to_string()
+        .replace(&lhs.to_string(), &rhs.to_string().as_str())
+        .parse()
+        .unwrap()
+}
+
+fn octal(source: usize) -> usize {
+    if let octal = format!("{source:o}") && octal.len() <= 4 {
+        return octal.parse().unwrap();
+    }
+    source
+}
+
+fn bksp(source: usize) -> usize {
+    source / 10
 }
 
 #[cfg(test)]
@@ -146,11 +146,11 @@ mod day05_tests {
 
     #[test]
     fn part02_example() {
-        assert_eq!(part02(EXAMPLE), 0)
+        assert_eq!(part02(EXAMPLE), 35332647)
     }
 
     #[test]
     fn part02_input() {
-        assert_eq!(part02(INPUT), 0)
+        assert_eq!(part02(INPUT), 39105514)
     }
 }
