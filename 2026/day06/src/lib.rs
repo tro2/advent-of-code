@@ -1,7 +1,12 @@
 use std::collections::{HashMap, HashSet};
 use std::collections::{VecDeque};
 
-pub fn part01(input: &str) -> usize {
+type Vertex = usize;
+type Coord = (isize, isize);
+type Distance = usize;
+type Graph = HashMap<Vertex, HashSet<Vertex>>;
+
+pub fn part01(input: &str) -> Vertex {
     let graph = parse_input(input);
 
     let side_len = graph.len().isqrt();
@@ -28,13 +33,30 @@ pub fn part01(input: &str) -> usize {
     *candidate.iter().next().unwrap()
 }
 
-pub fn part02(input: &str) -> usize {
-    let _ = input;
-    0
+pub fn part02(
+    input: &str,
+    basis_coords: &[(Vertex, Coord)],
+    target_vertex: Vertex
+) -> Coord {
+    let graph = parse_input(input);
+
+    let corners = graph
+        .iter()
+        .filter_map(|(k, v)| (v.len() == 2).then_some(*k))
+        .map(|corner| n_laterate(&graph, basis_coords, corner));
+
+    let corner_candidates = corners
+        ;
+
+    // find distance from target_vertex to Vertexes ids 1,2,3
+    let candidates = n_laterate(&graph, basis_coords, target_vertex);
+
+    assert_eq!(candidates.len(), 1);
+    *candidates.iter().next().unwrap()
 }
 
-fn parse_input(input: &str) -> HashMap<usize, HashSet<usize>> {
-    let mut nodes: HashMap<usize, HashSet<usize>> = HashMap::new();
+fn parse_input(input: &str) -> Graph {
+    let mut nodes: Graph = HashMap::new();
 
     for line in input.lines() {
         // lines are in format `a-b,c,d,e`, where those are numbers,
@@ -50,29 +72,28 @@ fn parse_input(input: &str) -> HashMap<usize, HashSet<usize>> {
     nodes
 }
 
-fn extract_nums(line: &str) -> (usize, Vec<usize>) {
+fn extract_nums(line: &str) -> (Vertex, Vec<Vertex>) {
     let (id, connections) = line.split_at(line.find("-").unwrap());
 
-    let id = id.parse::<usize>().unwrap();
+    let id = id.parse::<Vertex>().unwrap();
 
     let connection_list = connections[1..]
         .split(',')
-        .map(|s| s.parse::<usize>().unwrap())
+        .map(|s| s.parse::<Vertex>().unwrap())
         .collect();
 
     (id, connection_list)
 }
 
-fn find_nodes_n_away(
-    graph: &HashMap<usize, HashSet<usize>>,
-    corner: usize,
-    distance: usize
-) -> HashSet<usize> {
-    let mut distances = HashMap::new();
+fn find_distances(
+    graph: &Graph,
+    start: Vertex
+) -> HashMap<Vertex, Distance> {
+    let mut distances: HashMap<Vertex, Distance> = HashMap::new();
     let mut queue = VecDeque::new();
 
-    distances.insert(corner, 0usize);
-    queue.push_back(corner);
+    distances.insert(start, 0usize);
+    queue.push_back(start);
 
     while let Some(vertex) = queue.pop_front() {
         let distance = *distances.get(&vertex).unwrap();
@@ -86,9 +107,62 @@ fn find_nodes_n_away(
     }
 
     distances
+}
+
+fn find_nodes_n_away(graph: &Graph, start: Vertex, distance: Distance, ) -> HashSet<Vertex> {
+    find_distances(graph, start)
         .iter()
         .filter_map(|(k, v)| (*v == distance).then_some(*k))
         .collect()
+}
+
+fn find_coords_distance_away(center: Coord, distance: Distance) -> HashSet<Coord> {
+    // x and y combo from center + (0,distance), center + (1, distance-1), etc
+    // center + (distance, 0)
+    // then center + (-x, y)
+    // center + (-x, -y)
+    // center + (-y, x)
+
+    let distance = distance as isize;
+
+    let mut distances = HashSet::new();
+
+    for x in 0..=distance {
+        let y = distance - x;
+        distances
+            .extend(
+                [(x,y), (-x, y), (-x, -y), (x, -y)]
+                    .map(|offset| add(center, offset)),
+            );
+    }
+
+    distances
+}
+
+fn add(center: Coord, offset: Coord) -> Coord {
+    (center.0 + offset.0, center.1 + offset.1)
+}
+
+fn n_laterate(graph: &Graph, reference_coords: &[(Vertex, Coord)], target: Vertex) -> HashSet<Coord> {
+    let distances = find_distances(&graph, target);
+
+    let candidates = reference_coords
+        .iter()
+        .map(|(idx, coord)| {
+            let distance =  *distances.get(&idx).unwrap();
+            find_coords_distance_away(*coord, distance)
+        })
+        .collect::<Vec<_>>();
+
+    // for candidate in &candidates {
+    //     println!("{:?}", candidate);
+    // }
+
+    candidates[1..]
+        .iter()
+        .fold(candidates[0].clone(), |acc, set| {
+            acc.intersection(set).copied().collect()
+        })
 }
 
 #[cfg(test)]
@@ -96,7 +170,9 @@ mod day06_tests {
     use super::*;
 
     const EXAMPLE: &str = include_str!("../inputs/example.txt");
+    const EXAMPLE_COORDS: [(Vertex, Coord);3] = [(1,(11,20)), (2,(10,22)), (3,(12,20))];
     const INPUT: &str = include_str!("../inputs/input.txt");
+    const INPUT_COORDS: [(Vertex, Coord);3] = [(1,(47,30)), (2,(29,59)),(3,(56,35))];
 
     #[test]
     fn part01_example() {
@@ -110,12 +186,12 @@ mod day06_tests {
 
     #[test]
     fn part02_example() {
-        assert_eq!(part02(EXAMPLE), 0)
+        assert_eq!(part02(EXAMPLE, &EXAMPLE_COORDS, 7), (12,22))
     }
 
     #[test]
     fn part02_input() {
-        assert_eq!(part02(INPUT), 0)
+        assert_eq!(part02(INPUT, &INPUT_COORDS, 2026), (0,0))
     }
 
     #[test]
@@ -132,7 +208,7 @@ mod day06_tests {
     #[test]
     fn test_parse_example() {
         let graph = parse_input(EXAMPLE);
-        let expected_graph: HashMap<usize, HashSet<usize>> = HashMap::from([
+        let expected_graph: Graph = HashMap::from([
             (1, HashSet::from([3, 4, 6])),
             (2, HashSet::from([5, 9])),
             (3, HashSet::from([1, 8])),
@@ -162,7 +238,7 @@ mod day06_tests {
         assert_eq!(largest_node, 2026);
 
         // check that input contains all the ids from 1 to the largest (except 2026)
-        let missing: Vec<usize> = (1..1680)
+        let missing: Vec<Vertex> = (1..1680)
             .filter(|id| !graph.contains_key(&id))
             .collect();
         assert_eq!(missing, vec![]);
@@ -203,5 +279,31 @@ mod day06_tests {
             .len();
 
         assert_eq!(forty_away, 41);
+    }
+
+    #[test]
+    fn coord_finding() {
+        let center: Coord = (1,1);
+        let distance: Distance = 2;
+        let expected = HashSet::from(
+            [(0,0), (-1,1), (0,2), (1,3), (2,2), (3,1), (2,0), (1,-1)]
+        );
+        let result = find_coords_distance_away(center, distance);
+
+        assert_eq!(result, expected);
+    }
+
+    #[test]
+    fn resolve_any_corners() {
+        let graph = parse_input(INPUT);
+
+        let place_corner = graph
+            .iter()
+            .filter_map(|(k, v)| (v.len() == 2).then_some(*k))
+            .map(|corner| n_laterate(&graph, &INPUT_COORDS, corner))
+            .any(|set|set.len() == 1);
+        
+        assert!(place_corner)
+
     }
 }
