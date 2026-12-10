@@ -1,16 +1,17 @@
 use std::ops;
 use std::collections::{HashMap};
 use crate::Operation::{Between, Located, Offset};
+use common::Vec2i;
 
-pub fn part01(input: &str) -> Vec2 {
+pub fn part01(input: &str) -> Vec2i {
     find_coords(input, "SHOVEL")
 }
 
-pub fn part02(input: &str) -> Vec2 {
+pub fn part02(input: &str) -> Vec2i {
     find_coords(input, "X")
 }
 
-fn find_coords(input: &str, target: &str) -> Vec2 {
+fn find_coords(input: &str, target: &str) -> Vec2i {
     let mut ops = parse_input(input);
     let mut stack: Vec<&str> = Vec::new();
 
@@ -64,45 +65,9 @@ fn find_coords(input: &str, target: &str) -> Vec2 {
 }
 
 #[derive(Debug, Eq, PartialEq, Copy, Clone)]
-struct Vec2 {
-    x: isize,
-    y: isize,
-}
-
-impl Vec2 {
-    fn new(x: isize, y: isize) -> Self {
-        Self { x, y }
-    }
-
-    fn from_str(src: &str) -> Self {
-        let (x, y) = src
-            .split_once(",")
-            .unwrap();
-        Self { x: x.parse().unwrap(), y: y.parse().unwrap() }
-    }
-}
-
-impl ops::Add<Vec2> for Vec2 {
-    type Output = Vec2;
-    fn add(self, rhs: Vec2) -> Self::Output {
-        Self::Output {
-            x: self.x + rhs.x,
-            y: self.y + rhs.y,
-        }
-    }
-}
-
-impl ops::Div<isize> for Vec2 {
-    type Output = Vec2;
-    fn div(self, rhs: isize) -> Self::Output {
-        Self::Output { x: self.x / rhs, y: self.y / rhs }
-    }
-}
-
-#[derive(Debug, Eq, PartialEq, Copy, Clone)]
 enum Operation<'a> {
-    Located(Vec2),
-    Offset(&'a str, Vec2),
+    Located(Vec2i),
+    Offset(&'a str, Vec2i),
     Between(&'a str, &'a str),
 }
 
@@ -114,9 +79,9 @@ fn parse_input(input: &str) -> HashMap<&str, Operation<'_>> {
         let vertex = words[0];
 
         let operation = match words[2] {
-            "at" => Operation::Located(Vec2::from_str(words[3])),
+            "at" => Operation::Located(Vec2i::from_str(words[3])),
             "between" => Operation::Between(words[3], words[5]),
-            _ => Operation::Offset(words[4], Vec2::from_str(words[2])),
+            _ => Operation::Offset(words[4], Vec2i::from_str(words[2])),
         };
 
         ops.insert(vertex, operation);
@@ -135,17 +100,17 @@ mod day07_tests {
 
     #[test]
     fn part01_example() {
-        assert_eq!(part01(EXAMPLE), Vec2::new(10185,13797))
+        assert_eq!(part01(EXAMPLE), Vec2i::new(10185,13797))
     }
 
     #[test]
     fn part01_input() {
-        assert_eq!(part01(INPUT), Vec2::new(11800,11207))
+        assert_eq!(part01(INPUT), Vec2i::new(11800,11207))
     }
 
     #[test]
     fn part02_input() {
-        assert_eq!(part02(INPUT), Vec2::new(0,0))
+        assert_eq!(part02(INPUT), Vec2i::new(0,0))
     }
 
     #[test]
@@ -153,13 +118,13 @@ mod day07_tests {
         let ops = parse_input(EXAMPLE);
 
         let expected = HashMap::from([
-            ("A", Located(Vec2::new(10606,13707))),
-            ("B", Offset("A", Vec2::new(17,-161))),
-            ("C", Offset("D", Vec2::new(-91,60))),
-            ("E", Located(Vec2::new(10379,13888))),
-            ("G", Offset("H", Vec2::new(0,0))),
+            ("A", Located(Vec2i::new(10606,13707))),
+            ("B", Offset("A", Vec2i::new(17,-161))),
+            ("C", Offset("D", Vec2i::new(-91,60))),
+            ("E", Located(Vec2i::new(10379,13888))),
+            ("G", Offset("H", Vec2i::new(0,0))),
             ("SHOVEL", Between("F", "C")),
-            ("F", Located(Vec2::new(9960,13817))),
+            ("F", Located(Vec2i::new(9960,13817))),
             ("D", Between("E", "B")),
         ]);
 

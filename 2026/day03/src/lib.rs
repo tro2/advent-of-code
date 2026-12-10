@@ -1,6 +1,5 @@
 use std::cmp::min;
-use std::ops::Mul;
-use std::ops::Add;
+use common::Vec2i;
 
 pub fn part01(input: &str) -> usize {
     let grid_map = input.lines().map(|line| {
@@ -20,9 +19,9 @@ pub fn part01(input: &str) -> usize {
 
     for i in 0..map_side_len {
         for j in 0..map_side_len {
-            let anchor = Vec2D::from_usize(i, j);
+            let anchor = Vec2i::from_usize(i, j);
 
-            if !anchor.is_tree(&grid_map) {
+            if !is_tree(anchor, &grid_map) {
                 continue;
             }
 
@@ -62,15 +61,15 @@ pub fn part02(input: &str) -> usize {
 
     for i in 0..map_side_len {
         for j in 0..map_side_len {
-            let anchor = Vec2D::from_usize(j, i);
+            let anchor = Vec2i::from_usize(j, i);
 
-            if !anchor.is_tree(&grid_map) {
+            if !is_tree(anchor, &grid_map) {
                 continue;
             }
 
             for y in 0..map_side_len {
                 for x in 1..map_side_len {
-                    let offset = Vec2D::new(x as isize, -1 * y as isize);
+                    let offset = Vec2i::new(x as isize, -1 * y as isize);
                     let candidate = Square::from_rotated(anchor, offset);
 
                     if !candidate.in_bounds(&grid_map) {
@@ -89,72 +88,40 @@ pub fn part02(input: &str) -> usize {
     square_count
 }
 
-#[derive(Debug, PartialEq, Eq, Copy, Clone)]
-struct Vec2D {
-    x: isize,
-    y: isize,
+fn in_bounds(vec: Vec2i, square_grid: &Vec<Vec<bool>>) -> bool {
+    (0..square_grid.len() as isize).contains(&vec.x)
+        && (0..square_grid.len() as isize).contains(&vec.y)
 }
 
-impl Vec2D {
-    fn new(x: isize, y: isize) -> Self {
-        Self { x, y }
-    }
-
-    fn from_usize(x: usize, y: usize) -> Self {
-        Self { x: x as isize, y: y as isize }
-    }
-
-    fn in_bounds(&self, square_grid: &Vec<Vec<bool>>) -> bool {
-        (0..square_grid.len() as isize).contains(&self.x)
-            && (0..square_grid.len() as isize).contains(&self.y)
-    }
-
-    fn is_tree(&self, square_grid: &Vec<Vec<bool>>) -> bool {
-        self.in_bounds(square_grid)
-            && square_grid[self.y as usize][self.x as usize]
-    }
-}
-
-impl Mul<isize> for Vec2D {
-    type Output = Self;
-
-    fn mul(self, rhs: isize) -> Self::Output {
-        Vec2D::new(self.x * rhs, self.y * rhs)
-    }
-}
-
-impl Add<Vec2D> for Vec2D {
-    type Output = Self;
-
-    fn add(self, rhs: Vec2D) -> Self::Output {
-        Vec2D::new(self.x + rhs.x, self.y + rhs.y)
-    }
+fn is_tree(vec: Vec2i, square_grid: &Vec<Vec<bool>>) -> bool {
+    in_bounds(vec, square_grid)
+        && square_grid[vec.y as usize][vec.x as usize]
 }
 
 #[derive(Debug, PartialEq, Eq, Copy, Clone)]
 struct Square {
-    top_left: Vec2D,
-    top_right: Vec2D,
-    bottom_left: Vec2D,
-    bottom_right: Vec2D,
+    top_left: Vec2i,
+    top_right: Vec2i,
+    bottom_left: Vec2i,
+    bottom_right: Vec2i,
 }
 
 impl Square {
-    fn new(top_left: Vec2D, top_right: Vec2D, bottom_left: Vec2D, bottom_right: Vec2D) -> Self {
+    fn new(top_left: Vec2i, top_right: Vec2i, bottom_left: Vec2i, bottom_right: Vec2i) -> Self {
         Square { top_left, top_right, bottom_left, bottom_right }
     }
 
-    fn of_size(anchor: Vec2D, side_len: usize) -> Square {
+    fn of_size(anchor: Vec2i, side_len: usize) -> Square {
         let side = side_len as isize;
         Square::new(
             anchor,
-            Vec2D { x: anchor.x + side, y: anchor.y},
-            Vec2D { x: anchor.x + side, y: anchor.y + side},
-            Vec2D { x: anchor.x, y: anchor.y + side}
+            Vec2i { x: anchor.x + side, y: anchor.y},
+            Vec2i { x: anchor.x + side, y: anchor.y + side},
+            Vec2i { x: anchor.x, y: anchor.y + side}
         )
     }
 
-    fn from_rotated(anchor: Vec2D, offset: Vec2D) -> Square {
+    fn from_rotated(anchor: Vec2i, offset: Vec2i) -> Square {
         // A    B
         //
         // C    D
@@ -163,7 +130,7 @@ impl Square {
         let b = anchor + offset;
 
         // cos * x + sin * y, sin * x + -cos * y
-        let offset_270 = Vec2D::new(-offset.y, offset.x);
+        let offset_270 = Vec2i::new(-offset.y, offset.x);
         let c = anchor + offset_270;
         let d = c + offset;
 
@@ -171,18 +138,18 @@ impl Square {
     }
 
     fn in_bounds(&self, square_grid: &Vec<Vec<bool>>) -> bool {
-        self.top_left.in_bounds(square_grid)
-            && self.top_right.in_bounds(square_grid)
-            && self.bottom_left.in_bounds(square_grid)
-            && self.bottom_right.in_bounds(square_grid)
+        in_bounds(self.top_left, square_grid)
+            && in_bounds(self.top_right, square_grid)
+            && in_bounds(self.bottom_left, square_grid)
+            && in_bounds(self.bottom_right, square_grid)
     }
 
     fn is_tree_grid(&self, square_grid: &Vec<Vec<bool>>) -> bool {
         self.in_bounds(square_grid)
-            && self.top_left.is_tree(square_grid)
-            && self.top_right.is_tree(square_grid)
-            && self.bottom_left.is_tree(square_grid)
-            && self.bottom_right.is_tree(square_grid)
+            && is_tree(self.top_left, square_grid)
+            && is_tree(self.top_right, square_grid)
+            && is_tree(self.bottom_left, square_grid)
+            && is_tree(self.bottom_right, square_grid)
     }
 }
 
