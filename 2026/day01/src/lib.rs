@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use common::usize_vec_from_str;
 
 pub fn part01(input: &str) -> usize {
     let nums = usize_vec_from_str(input);
@@ -37,6 +36,14 @@ pub fn part02(input: &str) -> usize {
         .into_iter()
         .take(3)
         .fold(1, |acc, (key, _count)| acc * key)
+}
+
+/// Takes the given newline-separated str and parses a usize list from it
+fn usize_vec_from_str(input: &str) -> Vec<usize> {
+    input
+        .split('\n')
+        .filter_map(|x| x.parse::<usize>().ok())
+        .collect::<Vec<usize>>()
 }
 
 #[cfg(test)]

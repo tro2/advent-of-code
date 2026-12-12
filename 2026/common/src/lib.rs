@@ -1,13 +1,5 @@
 use std::ops;
 
-/// Takes the given newline-separated str and parses a usize list from it
-pub fn usize_vec_from_str(input: &str) -> Vec<usize> {
-    input
-        .split('\n')
-        .filter_map(|x| x.parse::<usize>().ok())
-        .collect::<Vec<usize>>()
-}
-
 #[derive(Debug, Eq, PartialEq, Copy, Clone)]
 pub struct Vec2i {
     pub x: isize,
